@@ -8,6 +8,7 @@ const { addSchedule, getLatestSchedules, getAllDates, getSchedulesForDate, getAl
 const { compareSchedules, buildDaySummary, calculateStatistics } = require('./comparator');
 const { initTelegramBot, notifySubscribers, notifyEarlyPowerReturn, notifyGridOfflineEarly, notifyEmergencyOffline, getSubscriberCount, getSubscribersByGroup } = require('./telegram');
 const { initEcoFlow, getGridStatus } = require('./ecoflow');
+const { buildGroupOutages } = require('./outages');
 const { getRecentGridStatusHistory, getFullGridStatusHistory, addManualGridStatusRecord, deleteGridStatusRecord } = require('./grid-storage');
 
 // All possible groups
@@ -178,6 +179,20 @@ app.get('/api/schedule', (req, res) => {
     current,
     previous,
     comparison
+  });
+});
+
+// API: Outage windows for one group with absolute timestamps (for Home Assistant etc.)
+app.get('/api/groups/:group/outages', (req, res) => {
+  const { group } = req.params;
+  if (!ALL_GROUPS.includes(group)) {
+    return res.status(404).json({ error: `Unknown group ${group}`, groups: ALL_GROUPS });
+  }
+  res.json({
+    version: VERSION,
+    lastFetchTime,
+    lastFetchError,
+    ...buildGroupOutages(getAllSchedules(), group)
   });
 });
 
